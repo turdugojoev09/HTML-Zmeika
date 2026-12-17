@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Pink Snake 🍌</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: #fff5f8;
+    color: #8e2458;
+    font-family: Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.container {
+    text-align: center;
+    padding: 20px;
+    width: 100%;
+    max-width: 500px;
+}
+
+h1 {
+    color: #e84393;
+    font-size: 38px;
+    margin-bottom: 10px;
+}
+
+.subtitle {
+    color: #bd6792;
+    margin-bottom: 20px;
+}
+
+.score-container {
+    display: flex;
+    justify-content: space-around;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.score-box {
+    background: #ffd6e9;
+    border: 2px solid #ff69b4;
+    padding: 12px;
+    border-radius: 12px;
+    font-size: 18px;
+    font-weight: bold;
+    flex: 1;
+}
+
+canvas {
+    background: #fffafd;
+    border: 4px solid #ff69b4;
+    border-radius: 15px;
+    max-width: 100%;
+    height: auto;
+    box-shadow: 0 5px 20px #f7bfd7;
+}
+
+#message {
+    font-size: 17px;
+    margin: 18px 0;
+    min-height: 22px;
+    color: #bd4d83;
+}
+
+button {
+    background: #ff69b4;
+    color: white;
+    border: none;
+    padding: 13px 25px;
+    border-radius: 12px;
+    font-size: 17px;
+    font-weight: bold;
+    cursor: pointer;
+    margin: 5px;
+    transition: 0.2s;
+}
+
+button:hover {
+    background: #e84393;
+    transform: scale(1.05);
+}
+
+.controls {
+    margin-top: 20px;
+    display: grid;
+    grid-template-columns: repeat(3, 55px);
+    justify-content: center;
+    gap: 7px;
+}
+
+.controls button {
+    width: 55px;
+    height: 45px;
+    padding: 0;
+    margin: 0;
+    font-size: 20px;
+}
+
+.empty {
+    visibility: hidden;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🐍 Pink Snake</h1>
+
+    <div class="subtitle">
+        Собирай бананы и становись длиннее! 🍌
+    </div>
+
+    <div class="score-container">
+
+        <div class="score-box">
+            🍌 Счёт: <span id="score">0</span>
+        </div>
+
+        <div class="score-box">
+            🏆 Рекорд: <span id="record">0</span>
+        </div>
+
+    </div>
+
+    <canvas id="game" width="400" height="400"></canvas>
+
+    <div id="message">
+        Нажми стрелку, чтобы начать!
+    </div>
+
+    <button onclick="restartGame()">
+        🔄 Начать заново
+    </button>
+
+    <div class="controls">
+
+        <button class="empty"></button>
+        <button onclick="changeDirection('UP')">⬆️</button>
+        <button class="empty"></button>
+
+        <button onclick="changeDirection('LEFT')">⬅️</button>
+        <button onclick="changeDirection('DOWN')">⬇️</button>
+        <button onclick="changeDirection('RIGHT')">➡️</button>
+
+    </div>
+
+</div>
+
+<script>
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const box = 20;
+
+let snake;
+let banana;
+let direction;
+let score = 0;
+let record = Number(localStorage.getItem("snakeRecord")) || 0;
+let gameOver = false;
+let gameStarted = false;
+let timer;
+
+document.getElementById("record").textContent = record;
+
+// Создание новой игры
+function initGame() {
+
+    snake = [
+        {x: 200, y: 200},
+        {x: 180, y: 200},
+        {x: 160, y: 200}
+    ];
+
+    direction = "RIGHT";
+    score = 0;
+    gameOver = false;
+    gameStarted = false;
+
+    document.getElementById("score").textContent = score;
+
+    document.getElementById("message").textContent =
+        "Нажми стрелку, чтобы начать!";
+
+    createBanana();
+    draw();
+
+}
+
+// Создание банана
+function createBanana() {
+
+    do {
+        banana = {
+            x: Math.floor(Math.random() * 20) * box,
+            y: Math.floor(Math.random() * 20) * box
+        };
+
+    } while (
+        snake.some(part =>
+            part.x === banana.x && part.y === banana.y
+        )
+    );
+
+}
+
+// Рисование игры
+function draw() {
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Рисуем банан
+    ctx.font = "21px Arial";
+ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    ctx.fillText(
+        "🍌",
+        banana.x + box / 2,
+        banana.y + box / 2
+    );
+
+    // Рисуем змейку
+    snake.forEach((part, index) => {
+
+        ctx.fillStyle =
+            index === 0 ? "#ff4fa3" : "#ff9acb";
+
+        ctx.beginPath();
+
+        ctx.roundRect(
+            part.x + 1,
+            part.y + 1,
+            box - 2,
+            box - 2,
+            6
+        );
+
+        ctx.fill();
+
+        // Глазки головы
+        if (index === 0) {
+
+            ctx.fillStyle = "#702044";
+
+            ctx.beginPath();
+            ctx.arc(part.x + 7, part.y + 7, 2, 0, Math.PI * 2);
+            ctx.arc(part.x + 14, part.y + 7, 2, 0, Math.PI * 2);
+            ctx.fill();
+
+        }
+
+    });
+
+}
+
+// Изменение направления
+function changeDirection(newDirection) {
+
+    if (gameOver) return;
+
+    if (!gameStarted) {
+        gameStarted = true;
+        document.getElementById("message").textContent = "Удачной игры! 🩷";
+    }
+
+    if (
+        newDirection === "UP" && direction !== "DOWN" ||
+        newDirection === "DOWN" && direction !== "UP" ||
+        newDirection === "LEFT" && direction !== "RIGHT" ||
+        newDirection === "RIGHT" && direction !== "LEFT"
+    ) {
+        direction = newDirection;
+    }
+
+}
+
+// Управление клавиатурой
+document.addEventListener("keydown", function(event) {
+
+    const keys = {
+        ArrowUp: "UP",
+        ArrowDown: "DOWN",
+        ArrowLeft: "LEFT",
+        ArrowRight: "RIGHT",
+        w: "UP",
+        W: "UP",
+        s: "DOWN",
+        S: "DOWN",
+        a: "LEFT",
+        A: "LEFT",
+        d: "RIGHT",
+        D: "RIGHT"
+    };
+
+    if (keys[event.key]) {
+        event.preventDefault();
+        changeDirection(keys[event.key]);
+    }
+
+});
+
+// Движение змейки
+function update() {
+
+    if (gameOver || !gameStarted) return;
+
+    let head = {...snake[0]};
+
+    if (direction === "UP") head.y -= box;
+    if (direction === "DOWN") head.y += box;
+    if (direction === "LEFT") head.x -= box;
+    if (direction === "RIGHT") head.x += box;
+
+    let eating =
+        head.x === banana.x && head.y === banana.y;
+
+    let body = eating ? snake : snake.slice(0, -1);
+
+    // Проверка столкновения
+    if (
+        head.x < 0 ||
+        head.y < 0 ||
+        head.x >= canvas.width ||
+        head.y >= canvas.height ||
+        body.some(part =>
+            part.x === head.x && part.y === head.y
+        )
+    ) {
+
+        finishGame();
+        return;
+
+    }
+
+    snake.unshift(head);
+
+    // Если съели банан
+    if (eating) {
+
+        score += 10;
+
+        document.getElementById("score").textContent = score;
+
+        if (score > record) {
+
+            record = score;
+
+            localStorage.setItem("snakeRecord", record);
+
+            document.getElementById("record").textContent = record;
+
+        }
+
+        createBanana();
+
+    } else {
+
+        snake.pop();
+
+    }
+
+    draw();
+
+}
+
+// Конец игры
+function finishGame() {
+
+    gameOver = true;
+
+    document.getElementById("message").textContent =
+        "Игра окончена! Твой счёт: " + score + " 🩷";
+
+}
+
+// Перезапуск
+function restartGame() {
+
+    clearInterval(timer);
+
+    initGame();
+
+    timer = setInterval(update, 120);
+
+}
+
+// Запуск
+initGame();
+
+timer = setInterval(update, 120);
+
+</script>
+
+</body>
+</html>
